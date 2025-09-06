@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+  <title>색깔 주사위 게임</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background-color: #ffffff;
+      transition: background-color 1s ease;
+      font-family: 'Segoe UI', sans-serif;
+      color: #333;
+      text-align: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      margin-top: 20px;
+      font-size: clamp(1.8em, 5vw, 2.5em);
+      text-shadow: 2px 2px 4px #aaa;
+      margin-bottom: 30px;
+    }
+
+    .scene {
+      width: min(200px, 60vw);
+      height: min(200px, 60vw);
+      margin: 30px auto;
+      perspective: 800px;
+    }
+
+    .cube {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 1.2s cubic-bezier(0.65, 0, 0.35, 1);
+    }
+
+    .face {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(16px, 4vw, 24px);
+      font-weight: bold;
+      color: white;
+      border: 2px solid rgba(255, 255, 255, 0.8);
+      box-sizing: border-box;
+      text-shadow: 1px 1px 3px #000;
+    }
+
+    .front  { transform: rotateY(0deg) translateZ(calc(min(200px, 60vw) / 2)); background: #800080; }
+    .back   { transform: rotateY(180deg) translateZ(calc(min(200px, 60vw) / 2)); background: #ff69b4; }
+    .right  { transform: rotateY(90deg) translateZ(calc(min(200px, 60vw) / 2)); background: #ffd700; color: #000; }
+    .left   { transform: rotateY(-90deg) translateZ(calc(min(200px, 60vw) / 2)); background: #1e90ff; }
+    .top    { transform: rotateX(90deg) translateZ(calc(min(200px, 60vw) / 2)); background: #32cd32; }
+    .bottom { transform: rotateX(-90deg) translateZ(calc(min(200px, 60vw) / 2)); background: #ffffff; color: #000; }
+
+    button {
+      padding: 15px 30px;
+      font-size: clamp(16px, 4vw, 18px);
+      background-color: rgba(0, 0, 0, 0.7);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      margin-top: 30px;
+      transition: all 0.3s;
+      touch-action: manipulation;
+      min-height: 50px;
+      min-width: 200px;
+    }
+
+    button:hover, button:active {
+      background-color: rgba(255, 255, 255, 0.3);
+      transform: scale(0.98);
+    }
+
+    button:focus {
+      outline: 3px solid #4CAF50;
+    }
+
+    #result {
+      margin-top: 30px;
+      font-size: clamp(18px, 5vw, 22px);
+      font-weight: bold;
+      text-shadow: 1px 1px 3px #000;
+      color: #000;
+      min-height: 30px;
+      padding: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎲 색깔 주사위 게임</h1>
+  <div class="scene">
+    <div class="cube" id="cube">
+      <div class="face front">보라색</div>
+      <div class="face back">분홍색</div>
+      <div class="face right">노란색</div>
+      <div class="face left">파란색</div>
+      <div class="face top">초록색</div>
+      <div class="face bottom">다음 기회에</div>
+    </div>
+  </div>
+  <button id="rollBtn">주사위 굴리기</button>
+  <div id="result"></div>
+
+  <!-- 🎵 오디오 추가 -->
+  <audio id="bgm" src="숲 브금.mp3" loop></audio>
+  <audio id="diceSound" src="주사위소리.mp3"></audio>
+
+  <script>
+    const cube = document.getElementById('cube');
+    const resultBox = document.getElementById('result');
+    const body = document.body;
+
+    const bgm = document.getElementById('bgm');
+    const diceSound = document.getElementById('diceSound');
+
+    const faces = [
+      { name: '보라색', rotateX: 0, rotateY: 0, bg: '#800080' },
+      { name: '분홍색', rotateX: 0, rotateY: 180, bg: '#ff69b4' },
+      { name: '노란색', rotateX: 0, rotateY: -90, bg: '#ffd700' },
+      { name: '파란색', rotateX: 0, rotateY: 90, bg: '#1e90ff' },
+      { name: '초록색', rotateX: -90, rotateY: 0, bg: '#32cd32' },
+      { name: '다음 기회에', rotateX: 90, rotateY: 0, bg: '#cccccc' }
+    ];
+
+    let isRolling = false;
+
+    function rollDice() {
+      if (isRolling) return;
+      isRolling = true;
+
+      // 버튼 비활성화 표시
+      const button = document.getElementById('rollBtn');
+      button.style.opacity = '0.5';
+      button.style.pointerEvents = 'none';
+
+      // 햅틱 피드백
+      try {
+        if (navigator.vibrate) navigator.vibrate(100);
+      } catch (e) {}
+
+      // 🎵 주사위 소리
+      diceSound.currentTime = 0;
+      diceSound.play().catch(()=>{});
+
+      const index = Math.floor(Math.random() * faces.length);
+      const face = faces[index];
+
+      const extraX = 360 * (Math.floor(Math.random() * 3) + 1);
+      const extraY = 360 * (Math.floor(Math.random() * 3) + 1);
+
+      const finalX = face.rotateX + extraX;
+      const finalY = face.rotateY + extraY;
+
+      cube.style.transform = `rotateX(${finalX}deg) rotateY(${finalY}deg)`;
+      cube.style.webkitTransform = `rotateX(${finalX}deg) rotateY(${finalY}deg)`;
+      resultBox.textContent = '';
+
+      setTimeout(() => {
+        resultBox.textContent = `결과: ${face.name}`;
+        body.style.backgroundColor = face.bg;
+        isRolling = false;
+
+        button.style.opacity = '1';
+        button.style.pointerEvents = 'auto';
+      }, 1200);
+    }
+
+    // 첫 터치 시 배경음악 재생 (iOS 제한 회피)
+    function initAudio() {
+      bgm.play().catch(()=>{});
+      document.removeEventListener('touchstart', initAudio);
+      document.removeEventListener('click', initAudio);
+    }
+    document.addEventListener('touchstart', initAudio);
+    document.addEventListener('click', initAudio);
+
+    // 키보드 접근성
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        rollDice();
+      }
+    });
+
+    // 버튼 이벤트 등록
+    const rollBtn = document.getElementById("rollBtn");
+    rollBtn.addEventListener("click", rollDice);
+    rollBtn.addEventListener("touchstart", function(e) {
+      e.preventDefault();
+      rollDice();
+    });
+  </script>
+</body>
+</html>
